@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Что на фото?</title>
+    <style>
+        body { margin: 3rem auto; padding: 0 1.25rem; max-width: 34rem; font: 1.05rem/1.5 system-ui, sans-serif; color: #23322a; }
+        label, input, button { display: block; }
+        input, button { margin-top: 0.75rem; font: inherit; }
+        button { padding: 0.5rem 1rem; cursor: pointer; }
+        #result { font-weight: 600; }
+        #preview { display: none; max-width: 100%; max-height: 20rem; margin-top: 1rem; border-radius: 0.5rem; object-fit: contain; }
+    </style>
+</head>
+<body>
+    <h1>Классификация: клавиатура или мышь</h1>
+    <form id="classify">
+        <label for="photo">Фото в JPG или PNG</label>
+        <input id="photo" type="file" accept="image/jpeg,image/png" required>
+        <button type="submit">Распознать</button>
+    </form>
+    <p id="result" role="status"></p>
+    <img id="preview" alt="Загруженное изображение">
+    <script>
+        const form = document.querySelector('#classify');
+        const photo = document.querySelector('#photo');
+        const result = document.querySelector('#result');
+        const preview = document.querySelector('#preview');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const file = photo.files[0];
+            if (!file) {
+                return;
+            }
+
+            if (preview.src) {
+                URL.revokeObjectURL(preview.src);
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+
+            result.textContent = 'Распознаём…';
+            try {
+                const response = await fetch('/predict', {method: 'POST', body: file});
+                const data = await response.json();
+                result.textContent = response.ok ? data.label : data.detail;
+            } catch {
+                result.textContent = 'Проверьте, запущен ли сервис.';
+            }
+        });
+    </script>
+</body>
+</html>
